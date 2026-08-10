@@ -1,0 +1,522 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>English Word Order Quiz</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+body{background:#f7f6f2;color:#1a1a18;padding:1rem}
+.screen{display:none;max-width:600px;margin:0 auto}
+.screen.active{display:block}
+.card{background:#fff;border:1px solid #e0dfd7;border-radius:12px;padding:1.25rem 1.5rem;margin-bottom:1rem}
+h1{font-size:22px;font-weight:700;margin-bottom:0.25rem}
+.sub{color:#666;font-size:14px;margin-bottom:1.25rem}
+label{font-size:13px;color:#555;display:block;margin-bottom:4px}
+input[type=text],input[type=password]{width:100%;padding:10px 14px;border:1px solid #ccc;border-radius:8px;font-size:15px;margin-bottom:0.75rem}
+.btn{display:inline-block;padding:10px 22px;border:1px solid #ccc;border-radius:8px;background:#fff;color:#1a1a18;font-size:14px;cursor:pointer}
+.btn.primary{background:#1D9E75;color:#fff;border-color:#1D9E75;width:100%;font-weight:600}
+.btn.primary:disabled{background:#b9dcce;border-color:#b9dcce;cursor:not-allowed}
+.btn.secondary{background:#fff;color:#666;font-size:13px}
+.progressbar{height:8px;background:#eee;border-radius:4px;overflow:hidden;margin-bottom:1rem}
+.progressfill{height:100%;background:#1D9E75;transition:width .3s}
+.catlabel{display:inline-block;padding:3px 10px;border-radius:6px;font-size:11px;font-weight:600;background:#EAF3DE;color:#27500A;margin-bottom:0.75rem}
+.qtext{font-size:15px;color:#444;margin-bottom:1rem;line-height:1.5}
+.wordbank{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:1rem;min-height:40px}
+.wordchip{padding:8px 14px;border-radius:8px;border:1px solid #ccc;background:#fff;font-size:15px;cursor:pointer}
+.wordchip.used{opacity:0.3;pointer-events:none}
+.answerzone{min-height:48px;border:2px dashed #ccc;border-radius:8px;padding:8px;margin-bottom:1rem;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.answerzone .wordchip{background:#E6F1FB;border-color:#B5D4F4}
+.mcoption{display:block;width:100%;text-align:left;padding:12px 14px;border:1px solid #ccc;border-radius:8px;background:#fff;font-size:15px;margin-bottom:8px;cursor:pointer}
+.mcoption:hover{background:#f5f5f5}
+.mcoption.correct{background:#EAF3DE;border-color:#1D9E75}
+.mcoption.wrong{background:#FBEAEA;border-color:#E24B4A}
+.feedback{padding:12px 14px;border-radius:8px;font-size:14px;margin-bottom:1rem;line-height:1.5}
+.feedback.correct{background:#EAF3DE;color:#27500A}
+.feedback.wrong{background:#FBEAEA;color:#7A1F1F}
+.tag{display:inline-block;padding:3px 10px;border-radius:6px;font-size:11px;font-weight:600}
+.tag-green{background:#EAF3DE;color:#27500A}
+.tag-amber{background:#FAEEDA;color:#633806}
+.tag-red{background:#FBEAEA;color:#7A1F1F}
+.barrow{display:flex;align-items:center;gap:8px;margin-bottom:8px;font-size:13px}
+.barrow .name{width:150px;flex-shrink:0;color:#444}
+.barouter{flex:1;height:14px;background:#eee;border-radius:7px;overflow:hidden}
+.barinner{height:100%;border-radius:7px}
+table{width:100%;border-collapse:collapse;font-size:13px;margin-top:0.5rem}
+th,td{text-align:left;padding:6px 8px;border-bottom:1px solid #eee}
+th{color:#666;font-weight:600}
+.linkbtn{background:none;border:none;color:#1D9E75;font-size:13px;cursor:pointer;text-decoration:underline;padding:0}
+</style>
+</head>
+<body>
+
+<!-- FIREBASE SETUP (one-time, teacher only) -->
+<div id="s-setup" class="screen">
+  <h1>Einrichtung (nur einmal nötig)</h1>
+  <p class="sub">Firebase-Konfiguration einfügen — dies musst nur du als LP einmal machen.</p>
+  <div class="card">
+    <p style="font-size:13px;color:#555;line-height:1.6;margin-bottom:0.75rem">
+      Gehe in der Firebase-Konsole zu <strong>Projekteinstellungen → Allgemein → Meine Apps → SDK-Setup und Konfiguration</strong>
+      und kopiere das ganze <code>firebaseConfig</code>-Objekt hier hinein (die geschweiften Klammern {...} mit allem Inhalt).
+    </p>
+    <label>firebaseConfig (ganzes Objekt einfügen)</label>
+    <textarea id="setup-config" rows="8" style="width:100%;padding:10px;border:1px solid #ccc;border-radius:8px;font-size:12px;font-family:monospace;margin-bottom:0.75rem" placeholder='{
+  apiKey: "...",
+  authDomain: "...",
+  projectId: "...",
+  storageBucket: "...",
+  messagingSenderId: "...",
+  appId: "..."
+}'></textarea>
+    <button class="btn primary" onclick="saveSetup()">Speichern und starten</button>
+    <p id="setup-err" style="color:#E24B4A;font-size:13px;margin-top:0.5rem;display:none">Bitte ein gültiges firebaseConfig-Objekt einfügen.</p>
+  </div>
+</div>
+
+<!-- LOGIN -->
+<div id="s-login" class="screen">
+  <h1>English Word Order Quiz</h1>
+  <p class="sub">Satzstellung üben — Sek 2</p>
+  <div class="card">
+    <label>Dein Name</label>
+    <input type="text" id="student-name" placeholder="z.B. Anna M.">
+    <button class="btn primary" onclick="startQuiz()">Quiz starten</button>
+  </div>
+  <p style="text-align:center"><button class="linkbtn" onclick="show('s-teacher-login')">Lehrperson: Dashboard öffnen</button></p>
+</div>
+
+<!-- TEACHER LOGIN -->
+<div id="s-teacher-login" class="screen">
+  <h1>Lehrpersonen-Dashboard</h1>
+  <div class="card">
+    <label>E-Mail</label>
+    <input type="text" id="teacher-email">
+    <label>Passwort</label>
+    <input type="password" id="teacher-pw">
+    <button class="btn primary" onclick="checkTeacherPw()">Login</button>
+    <p id="pw-err" style="color:#E24B4A;font-size:13px;margin-top:0.5rem;display:none">Login fehlgeschlagen. E-Mail/Passwort prüfen.</p>
+  </div>
+  <p style="text-align:center"><button class="linkbtn" onclick="show('s-login')">Zurück</button></p>
+</div>
+
+<!-- QUIZ -->
+<div id="s-quiz" class="screen">
+  <div class="progressbar"><div class="progressfill" id="progressfill"></div></div>
+  <p class="sub" id="progresstext"></p>
+  <div class="card">
+    <span class="catlabel" id="catlabel"></span>
+    <p class="qtext" id="qtext"></p>
+    <div id="qbody"></div>
+    <div id="feedback"></div>
+    <button class="btn primary" id="checkBtn" onclick="checkAnswer()" disabled>Prüfen</button>
+    <button class="btn primary" id="nextBtn" style="display:none" onclick="nextQuestion()">Weiter</button>
+  </div>
+</div>
+
+<!-- RESULTS -->
+<div id="s-results" class="screen">
+  <h1>Ergebnis</h1>
+  <div class="card">
+    <p style="font-size:32px;font-weight:700;color:#1D9E75" id="finalscore"></p>
+    <p class="sub" id="finalsub"></p>
+    <div id="catbreakdown"></div>
+  </div>
+  <div class="card" id="tipsbox">
+    <p style="font-weight:600;margin-bottom:0.5rem">Das kannst du noch üben:</p>
+    <div id="tipslist"></div>
+  </div>
+  <button class="btn primary" onclick="location.reload()">Nochmal üben</button>
+</div>
+
+<!-- TEACHER DASHBOARD -->
+<div id="s-teacher" class="screen">
+  <h1>Klassen-Dashboard</h1>
+  <div class="card">
+    <p class="sub">Übersicht</p>
+    <p id="td-summary" style="font-size:14px;line-height:1.8"></p>
+  </div>
+  <div class="card">
+    <p style="font-weight:600;margin-bottom:0.75rem">Regelübersicht — Klassendurchschnitt</p>
+    <div id="td-rules"></div>
+  </div>
+  <div class="card">
+    <p style="font-weight:600;margin-bottom:0.5rem">Einzelne SuS</p>
+    <table id="td-table"><thead><tr><th>Name</th><th>Versuche</th><th>Bester Score</th><th>Schwächste Regel</th></tr></thead><tbody></tbody></table>
+  </div>
+  <button class="btn secondary" onclick="location.reload()">Zurück</button>
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-firestore-compat.js"></script>
+<script>
+// ─── CONFIG ─────────────────────────────────────────────
+const COLLECTION = 'word_order_results';
+let db = null;
+
+window.addEventListener('load', ()=>{
+  const saved = localStorage.getItem('fb_config');
+  if(saved){
+    try{ initFirebase(JSON.parse(saved)); show('s-login'); }
+    catch(e){ show('s-setup'); }
+  } else {
+    show('s-setup');
+  }
+});
+
+function initFirebase(config){
+  if(!firebase.apps || firebase.apps.length===0){ firebase.initializeApp(config); }
+  db = firebase.firestore();
+}
+
+function saveSetup(){
+  const raw = document.getElementById('setup-config').value.trim();
+  try{
+    // allow pasting the JS object literal (unquoted keys) by wrapping in parens and eval-safe JSON5-ish parse
+    const asObj = Function('"use strict";return (' + raw + ')')();
+    if(!asObj.apiKey || !asObj.projectId){ throw new Error('missing fields'); }
+    localStorage.setItem('fb_config', JSON.stringify(asObj));
+    initFirebase(asObj);
+    document.getElementById('setup-err').style.display='none';
+    show('s-login');
+  }catch(e){
+    document.getElementById('setup-err').style.display='block';
+  }
+}
+
+const RULES = {
+  svo:  {label:'Aussagesätze (SVO)', color:'#4C8C4A'},
+  freq: {label:'Häufigkeitsadverbien', color:'#3B7FBF'},
+  quest:{label:'Fragesätze', color:'#B9891E'},
+  neg:  {label:'Verneinung', color:'#A14BB0'},
+  tmp:  {label:'Zeit-Ort-Art', color:'#C0524A'}
+};
+
+// ─── QUESTION BANK ──────────────────────────────────────
+// type 'reorder': words[] shuffled, answer = correct sentence string
+// type 'mc': options[], correctIndex
+const BANK = [
+// SVO
+{cat:'svo',type:'reorder',words:['She','plays','tennis','every Saturday.'],answer:'She plays tennis every Saturday.',explain:'Reihenfolge: Subjekt – Verb – Objekt – Zeitangabe.'},
+{cat:'svo',type:'reorder',words:['My brother','watches','TV','in the evening.'],answer:'My brother watches TV in the evening.',explain:'Subjekt – Verb – Objekt – Zeit/Ort.'},
+{cat:'svo',type:'reorder',words:['We','eat','breakfast','at seven o\'clock.'],answer:'We eat breakfast at seven o\'clock.',explain:'Subjekt – Verb – Objekt – Zeitangabe am Satzende.'},
+{cat:'svo',type:'reorder',words:['The teacher','explains','the grammar','clearly.'],answer:'The teacher explains the grammar clearly.',explain:'Subjekt – Verb – Objekt – Art und Weise.'},
+{cat:'svo',type:'reorder',words:['They','visit','their grandparents','on Sundays.'],answer:'They visit their grandparents on Sundays.',explain:'Subjekt – Verb – Objekt – Zeitangabe.'},
+{cat:'svo',type:'reorder',words:['I','do','my homework','after school.'],answer:'I do my homework after school.',explain:'Subjekt – Verb – Objekt – Zeitangabe.'},
+{cat:'svo',type:'reorder',words:['He','reads','a book','before bed.'],answer:'He reads a book before bed.',explain:'Subjekt – Verb – Objekt – Zeitangabe.'},
+{cat:'svo',type:'reorder',words:['The students','write','a test','tomorrow.'],answer:'The students write a test tomorrow.',explain:'Subjekt – Verb – Objekt – Zeitangabe.'},
+{cat:'svo',type:'reorder',words:['Our class','goes','to the cinema','on Friday.'],answer:'Our class goes to the cinema on Friday.',explain:'Subjekt – Verb – Ort – Zeit.'},
+{cat:'svo',type:'reorder',words:['She','speaks','French','very well.'],answer:'She speaks French very well.',explain:'Subjekt – Verb – Objekt – Art und Weise.'},
+{cat:'svo',type:'mc',options:['Plays she tennis.','She tennis plays.','She plays tennis.'],correctIndex:2,explain:'Im Aussagesatz gilt immer: Subjekt – Verb – Objekt.'},
+{cat:'svo',type:'mc',options:['Every day I my dog walk.','I walk my dog every day.','Walk I my dog every day.'],correctIndex:1,explain:'Subjekt – Verb – Objekt – Zeitangabe am Ende.'},
+// FREQ
+{cat:'freq',type:'reorder',words:['She','always','gets up','early.'],answer:'She always gets up early.',explain:'Häufigkeitsadverbien stehen vor dem Vollverb.'},
+{cat:'freq',type:'reorder',words:['I','never','eat','meat.'],answer:'I never eat meat.',explain:'Häufigkeitsadverbien stehen vor dem Vollverb.'},
+{cat:'freq',type:'reorder',words:['We','usually','have','lunch at noon.'],answer:'We usually have lunch at noon.',explain:'Häufigkeitsadverbien stehen vor dem Vollverb.'},
+{cat:'freq',type:'reorder',words:['He','often','plays','football after school.'],answer:'He often plays football after school.',explain:'Häufigkeitsadverbien stehen vor dem Vollverb.'},
+{cat:'freq',type:'reorder',words:['They','sometimes','go','to the gym.'],answer:'They sometimes go to the gym.',explain:'Häufigkeitsadverbien stehen vor dem Vollverb.'},
+{cat:'freq',type:'reorder',words:['My mother','rarely','watches','TV.'],answer:'My mother rarely watches TV.',explain:'Häufigkeitsadverbien stehen vor dem Vollverb.'},
+{cat:'freq',type:'mc',options:['I always am hungry.','I am always hungry.','Always I am hungry.'],correctIndex:1,explain:'Nach "to be" steht das Häufigkeitsadverb NACH dem Verb.'},
+{cat:'freq',type:'mc',options:['She is never late.','She never is late.','Never she is late.'],correctIndex:0,explain:'Nach "to be" steht das Häufigkeitsadverb NACH dem Verb.'},
+{cat:'freq',type:'mc',options:['He usually walks to school.','He walks usually to school.','Usually walks he to school.'],correctIndex:0,explain:'Häufigkeitsadverbien stehen VOR dem Vollverb.'},
+{cat:'freq',type:'mc',options:['We are often tired on Mondays.','We often are tired on Mondays.','Often we are tired on Mondays.'],correctIndex:0,explain:'Nach "to be" steht das Häufigkeitsadverb NACH dem Verb.'},
+// QUEST
+{cat:'quest',type:'reorder',words:['Do','you','like','pizza?'],answer:'Do you like pizza?',explain:'Ja/Nein-Fragen im Present Simple: Do/Does + Subjekt + Verb.'},
+{cat:'quest',type:'reorder',words:['Does','she','play','the piano?'],answer:'Does she play the piano?',explain:'Bei er/sie/es: Does + Subjekt + Grundform des Verbs.'},
+{cat:'quest',type:'reorder',words:['Did','they','watch','the film?'],answer:'Did they watch the film?',explain:'Past Simple Fragen: Did + Subjekt + Grundform des Verbs.'},
+{cat:'quest',type:'reorder',words:['Is','he','your brother?'],answer:'Is he your brother?',explain:'Bei "to be": Verb steht vor dem Subjekt.'},
+{cat:'quest',type:'reorder',words:['Are','you','ready?'],answer:'Are you ready?',explain:'Bei "to be": Verb steht vor dem Subjekt.'},
+{cat:'quest',type:'reorder',words:['Where','do','you','live?'],answer:'Where do you live?',explain:'W-Frage: Fragewort + do/does/did + Subjekt + Verb.'},
+{cat:'quest',type:'reorder',words:['What','does','he','want?'],answer:'What does he want?',explain:'W-Frage: Fragewort + do/does/did + Subjekt + Verb.'},
+{cat:'quest',type:'reorder',words:['When','did','they','arrive?'],answer:'When did they arrive?',explain:'W-Frage: Fragewort + do/does/did + Subjekt + Verb.'},
+{cat:'quest',type:'reorder',words:['Why','is','she','crying?'],answer:'Why is she crying?',explain:'Bei "to be" braucht es kein do/does/did.'},
+{cat:'quest',type:'reorder',words:['How many brothers','do','you','have?'],answer:'How many brothers do you have?',explain:'W-Frage: Fragewort + do/does/did + Subjekt + Verb.'},
+{cat:'quest',type:'mc',options:['You do like sport?','Do you like sport?','Like you do sport?'],correctIndex:1,explain:'Ja/Nein-Frage: Do/Does/Did zuerst, dann Subjekt.'},
+{cat:'quest',type:'mc',options:['Where you are going?','Where are you going?','You are going where?'],correctIndex:1,explain:'Bei "to be": Fragewort + Verb + Subjekt.'},
+// NEG
+{cat:'neg',type:'reorder',words:['I','do not','like','spinach.'],answer:'I do not like spinach.',explain:'Present Simple Verneinung: Subjekt + do not/don\'t + Grundform.'},
+{cat:'neg',type:'reorder',words:['She','doesn\'t','eat','meat.'],answer:'She doesn\'t eat meat.',explain:'Bei er/sie/es: doesn\'t + Grundform des Verbs.'},
+{cat:'neg',type:'reorder',words:['They','didn\'t','finish','their homework.'],answer:'They didn\'t finish their homework.',explain:'Past Simple Verneinung: didn\'t + Grundform des Verbs.'},
+{cat:'neg',type:'reorder',words:['He','is not','at home.'],answer:'He is not at home.',explain:'Bei "to be": is/are/am + not.'},
+{cat:'neg',type:'reorder',words:['We','aren\'t','ready','yet.'],answer:'We aren\'t ready yet.',explain:'Bei "to be": is/are/am + not.'},
+{cat:'neg',type:'mc',options:['I not like coffee.','I don\'t like coffee.','I do not likes coffee.'],correctIndex:1,explain:'Präsens Verneinung braucht do/does + not, das Verb bleibt in der Grundform.'},
+{cat:'neg',type:'mc',options:['She doesn\'t plays tennis.','She doesn\'t play tennis.','She not plays tennis.'],correctIndex:1,explain:'Nach doesn\'t steht das Verb IMMER in der Grundform (ohne -s).'},
+{cat:'neg',type:'mc',options:['He isn\'t hungry.','He not is hungry.','He hungry isn\'t.'],correctIndex:0,explain:'Bei "to be": Verb + not (isn\'t/aren\'t/am not).'},
+{cat:'neg',type:'mc',options:['We didn\'t went to school.','We didn\'t go to school.','We not went to school.'],correctIndex:1,explain:'Nach didn\'t steht das Verb IMMER in der Grundform.'},
+{cat:'neg',type:'mc',options:['They don\'t has a car.','They doesn\'t have a car.','They don\'t have a car.'],correctIndex:2,explain:'Bei they/we/you/I: don\'t + Grundform.'},
+// TMP
+{cat:'tmp',type:'reorder',words:['She','sang','beautifully','at the concert','last night.'],answer:'She sang beautifully at the concert last night.',explain:'Reihenfolge am Satzende: Art und Weise – Ort – Zeit.'},
+{cat:'tmp',type:'reorder',words:['He','drove','carefully','through the city','this morning.'],answer:'He drove carefully through the city this morning.',explain:'Reihenfolge am Satzende: Art und Weise – Ort – Zeit.'},
+{cat:'tmp',type:'reorder',words:['We','played','football','in the park','yesterday.'],answer:'We played football in the park yesterday.',explain:'Reihenfolge am Satzende: Objekt – Ort – Zeit.'},
+{cat:'tmp',type:'reorder',words:['I','study','English','at home','every evening.'],answer:'I study English at home every evening.',explain:'Reihenfolge am Satzende: Objekt – Ort – Zeit.'},
+{cat:'tmp',type:'reorder',words:['They','danced','happily','at the party','on Saturday.'],answer:'They danced happily at the party on Saturday.',explain:'Reihenfolge am Satzende: Art und Weise – Ort – Zeit.'},
+{cat:'tmp',type:'reorder',words:['The children','walked','slowly','to school','this morning.'],answer:'The children walked slowly to school this morning.',explain:'Reihenfolge am Satzende: Art und Weise – Ort – Zeit.'},
+{cat:'tmp',type:'reorder',words:['She','works','hard','in the office','every day.'],answer:'She works hard in the office every day.',explain:'Reihenfolge am Satzende: Art und Weise – Ort – Zeit.'},
+{cat:'tmp',type:'reorder',words:['We','will meet','them','at the station','tomorrow.'],answer:'We will meet them at the station tomorrow.',explain:'Reihenfolge am Satzende: Objekt – Ort – Zeit.'},
+{cat:'tmp',type:'mc',options:['I go every day to school.','I go to school every day.','Every day I go to school school.'],correctIndex:1,explain:'Reihenfolge: Ort vor Zeit ("to school every day").'},
+{cat:'tmp',type:'mc',options:['She lives in Zurich now.','She lives now in Zurich.','Now lives she in Zurich.'],correctIndex:0,explain:'Reihenfolge: Ort vor Zeit ("in Zurich now").'}
+];
+
+// ─── STATE ──────────────────────────────────────────────
+let studentName = '';
+let sessionQuestions = [];
+let currentIndex = 0;
+let currentQ = null;
+let currentAnswer = [];  // for reorder
+let selectedOption = null; // for mc
+let ruleStats = {svo:{c:0,t:0},freq:{c:0,t:0},quest:{c:0,t:0},neg:{c:0,t:0},tmp:{c:0,t:0}};
+const SESSION_LEN = 25;
+
+function show(id){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+function startQuiz(){
+  const name = document.getElementById('student-name').value.trim();
+  if(!name){ alert('Bitte Namen eingeben.'); return; }
+  studentName = name;
+  sessionQuestions = pickAdaptiveSet();
+  currentIndex = 0;
+  show('s-quiz');
+  renderQuestion();
+}
+
+function pickAdaptiveSet(){
+  // shuffle full bank, then weight by category weakness (all equal at start)
+  const cats = Object.keys(RULES);
+  const perCat = {};
+  cats.forEach(c=>perCat[c]=BANK.filter(q=>q.cat===c).sort(()=>Math.random()-0.5));
+  let picked = [];
+  let idx = {}; cats.forEach(c=>idx[c]=0);
+  while(picked.length < SESSION_LEN){
+    // weight: category with lower accuracy so far gets picked more often
+    let weights = cats.map(c=>{
+      const st = ruleStats[c];
+      const acc = st.t>0 ? st.c/st.t : 0.5;
+      return {c, w: (1-acc) + 0.3};
+    });
+    const totalW = weights.reduce((s,x)=>s+x.w,0);
+    let r = Math.random()*totalW; let chosen = weights[0].c;
+    for(const w of weights){ if(r<w.w){chosen=w.c;break;} r-=w.w; }
+    if(idx[chosen] < perCat[chosen].length){
+      picked.push(perCat[chosen][idx[chosen]]);
+      idx[chosen]++;
+    } else {
+      // fallback: any category with remaining questions
+      const avail = cats.filter(c=>idx[c]<perCat[c].length);
+      if(avail.length===0) break;
+      const c2 = avail[Math.floor(Math.random()*avail.length)];
+      picked.push(perCat[c2][idx[c2]]); idx[c2]++;
+    }
+  }
+  return picked;
+}
+
+function renderQuestion(){
+  currentQ = sessionQuestions[currentIndex];
+  currentAnswer = []; selectedOption = null;
+  document.getElementById('progressfill').style.width = ((currentIndex)/SESSION_LEN*100)+'%';
+  document.getElementById('progresstext').textContent = `Frage ${currentIndex+1} von ${SESSION_LEN}`;
+  document.getElementById('catlabel').textContent = RULES[currentQ.cat].label;
+  document.getElementById('feedback').innerHTML = '';
+  document.getElementById('checkBtn').style.display='inline-block';
+  document.getElementById('checkBtn').disabled = true;
+  document.getElementById('nextBtn').style.display='none';
+  const body = document.getElementById('qbody');
+  if(currentQ.type==='reorder'){
+    document.getElementById('qtext').textContent = 'Bringe die Wörter in die richtige Reihenfolge:';
+    const shuffled = [...currentQ.words].sort(()=>Math.random()-0.5);
+    body.innerHTML = `<div class="answerzone" id="answerzone"></div><div class="wordbank" id="wordbank"></div>`;
+    const bank = document.getElementById('wordbank');
+    shuffled.forEach((w,i)=>{
+      const chip = document.createElement('div');
+      chip.className='wordchip'; chip.textContent=w; chip.dataset.word=w; chip.dataset.used='0';
+      chip.onclick=()=>selectWord(chip);
+      bank.appendChild(chip);
+    });
+  } else {
+    document.getElementById('qtext').textContent = 'Welcher Satz ist richtig?';
+    body.innerHTML = '';
+    currentQ.options.forEach((opt,i)=>{
+      const btn = document.createElement('div');
+      btn.className='mcoption'; btn.textContent=opt;
+      btn.onclick=()=>selectMC(i,btn);
+      body.appendChild(btn);
+    });
+  }
+}
+
+function selectWord(chip){
+  if(chip.dataset.used==='1') return;
+  chip.dataset.used='1'; chip.classList.add('used');
+  currentAnswer.push(chip.dataset.word);
+  const zone = document.getElementById('answerzone');
+  const piece = document.createElement('div');
+  piece.className='wordchip'; piece.textContent=chip.dataset.word;
+  piece.onclick=()=>{ // allow removing
+    const wi = currentAnswer.indexOf(chip.dataset.word);
+    if(wi>-1) currentAnswer.splice(wi,1);
+    chip.dataset.used='0'; chip.classList.remove('used');
+    zone.removeChild(piece);
+    document.getElementById('checkBtn').disabled = currentAnswer.length===0;
+  };
+  zone.appendChild(piece);
+  document.getElementById('checkBtn').disabled = false;
+}
+
+function selectMC(i,btn){
+  selectedOption = i;
+  document.querySelectorAll('.mcoption').forEach(b=>b.classList.remove('correct','wrong'));
+  document.getElementById('checkBtn').disabled = false;
+}
+
+function checkAnswer(){
+  let isCorrect = false;
+  if(currentQ.type==='reorder'){
+    const given = currentAnswer.join(' ');
+    isCorrect = given.toLowerCase() === currentQ.answer.toLowerCase();
+    document.querySelectorAll('#wordbank .wordchip, #answerzone .wordchip').forEach(c=>c.onclick=null);
+  } else {
+    isCorrect = selectedOption === currentQ.correctIndex;
+    document.querySelectorAll('.mcoption').forEach((b,i)=>{
+      b.onclick=null;
+      if(i===currentQ.correctIndex) b.classList.add('correct');
+      else if(i===selectedOption) b.classList.add('wrong');
+    });
+  }
+  ruleStats[currentQ.cat].t++;
+  if(isCorrect) ruleStats[currentQ.cat].c++;
+  const fb = document.getElementById('feedback');
+  fb.innerHTML = `<div class="feedback ${isCorrect?'correct':'wrong'}">
+    ${isCorrect?'✓ Richtig!':'✗ Nicht ganz.'} ${!isCorrect?'<br><strong>Richtig:</strong> '+currentQ.answer? '' : ''}
+    <br>${currentQ.explain}
+    ${!isCorrect && currentQ.type==='reorder' ? '<br><strong>Richtige Lösung:</strong> '+currentQ.answer : ''}
+  </div>`;
+  document.getElementById('checkBtn').style.display='none';
+  document.getElementById('nextBtn').style.display='inline-block';
+}
+
+function nextQuestion(){
+  currentIndex++;
+  if(currentIndex >= SESSION_LEN){
+    finishQuiz();
+  } else {
+    renderQuestion();
+  }
+}
+
+function finishQuiz(){
+  document.getElementById('progressfill').style.width='100%';
+  const totalC = Object.values(ruleStats).reduce((s,r)=>s+r.c,0);
+  const totalT = Object.values(ruleStats).reduce((s,r)=>s+r.t,0);
+  const pct = Math.round(100*totalC/totalT);
+  show('s-results');
+  document.getElementById('finalscore').textContent = pct+'%';
+  document.getElementById('finalsub').textContent = `${totalC} von ${totalT} richtig`;
+  const bd = document.getElementById('catbreakdown');
+  bd.innerHTML='';
+  const tips = document.getElementById('tipslist');
+  tips.innerHTML='';
+  Object.keys(RULES).forEach(c=>{
+    const st = ruleStats[c];
+    const cpct = st.t>0 ? Math.round(100*st.c/st.t) : 0;
+    bd.innerHTML += `<div class="barrow"><span class="name">${RULES[c].label}</span><div class="barouter"><div class="barinner" style="width:${cpct}%;background:${RULES[c].color}"></div></div><span>${cpct}%</span></div>`;
+    if(cpct < 70 && st.t>0){
+      tips.innerHTML += `<p style="font-size:14px;margin-bottom:4px">• <strong>${RULES[c].label}</strong> — hier lohnt sich weiteres Üben.</p>`;
+    }
+  });
+  if(tips.innerHTML===''){ tips.innerHTML = '<p style="font-size:14px">Super, alle Bereiche sitzen gut! 🎉</p>'; }
+  saveResult(pct, totalT);
+}
+
+async function saveResult(pct, totalT){
+  try{
+    await db.collection(COLLECTION).add({
+      student_name: studentName,
+      score_pct: pct,
+      questions_answered: totalT,
+      rule_stats: ruleStats,
+      completed_at: firebase.firestore.FieldValue.serverTimestamp()
+    });
+  }catch(e){ console.error('Speichern fehlgeschlagen', e); }
+}
+
+// ─── TEACHER DASHBOARD ──────────────────────────────────
+function checkTeacherPw(){
+  const email = document.getElementById('teacher-email').value.trim();
+  const pw = document.getElementById('teacher-pw').value;
+  firebase.auth().signInWithEmailAndPassword(email, pw)
+    .then(()=>{
+      document.getElementById('pw-err').style.display='none';
+      loadTeacherDashboard();
+    })
+    .catch(()=>{
+      document.getElementById('pw-err').style.display='block';
+    });
+}
+
+async function loadTeacherDashboard(){
+  show('s-teacher');
+  document.getElementById('td-summary').textContent = 'Lade Daten...';
+  let data = [];
+  try{
+    const snap = await db.collection(COLLECTION).orderBy('completed_at','desc').get();
+    snap.forEach(doc=>data.push(doc.data()));
+  }catch(e){ console.error(e); }
+  if(data.length===0){
+    document.getElementById('td-summary').textContent = 'Noch keine Resultate vorhanden.';
+    return;
+  }
+  const nStudentsSet = new Set(data.map(d=>d.student_name));
+  const avg = Math.round(data.reduce((s,d)=>s+d.score_pct,0)/data.length);
+  // aggregate per rule across all attempts
+  const agg = {}; Object.keys(RULES).forEach(c=>agg[c]={c:0,t:0});
+  data.forEach(d=>{
+    Object.keys(RULES).forEach(c=>{
+      if(d.rule_stats && d.rule_stats[c]){ agg[c].c += d.rule_stats[c].c; agg[c].t += d.rule_stats[c].t; }
+    });
+  });
+  let weakest = null, weakestPct = 101;
+  Object.keys(RULES).forEach(c=>{
+    const p = agg[c].t>0 ? Math.round(100*agg[c].c/agg[c].t) : 100;
+    if(p<weakestPct){ weakestPct=p; weakest=c; }
+  });
+  document.getElementById('td-summary').innerHTML =
+    `Anzahl SuS: <strong>${nStudentsSet.size}</strong><br>Versuche total: <strong>${data.length}</strong><br>Klassendurchschnitt: <strong>${avg}%</strong><br>Schwächster Bereich: <strong>${RULES[weakest].label}</strong> (${weakestPct}%)`;
+
+  const rulesDiv = document.getElementById('td-rules'); rulesDiv.innerHTML='';
+  Object.keys(RULES).forEach(c=>{
+    const p = agg[c].t>0 ? Math.round(100*agg[c].c/agg[c].t) : 0;
+    rulesDiv.innerHTML += `<div class="barrow"><span class="name">${RULES[c].label}</span><div class="barouter"><div class="barinner" style="width:${p}%;background:${RULES[c].color}"></div></div><span>${p}%</span></div>`;
+  });
+
+  // per-student best attempt + weakest rule
+  const byStudent = {};
+  data.forEach(d=>{
+    if(!byStudent[d.student_name]) byStudent[d.student_name] = [];
+    byStudent[d.student_name].push(d);
+  });
+  const tbody = document.querySelector('#td-table tbody'); tbody.innerHTML='';
+  Object.keys(byStudent).sort().forEach(name=>{
+    const attempts = byStudent[name];
+    const best = Math.max(...attempts.map(a=>a.score_pct));
+    // weakest rule for this student across attempts
+    const sagg = {}; Object.keys(RULES).forEach(c=>sagg[c]={c:0,t:0});
+    attempts.forEach(a=>{
+      Object.keys(RULES).forEach(c=>{
+        if(a.rule_stats && a.rule_stats[c]){ sagg[c].c+=a.rule_stats[c].c; sagg[c].t+=a.rule_stats[c].t; }
+      });
+    });
+    let sw=null, swp=101;
+    Object.keys(RULES).forEach(c=>{
+      const p = sagg[c].t>0 ? Math.round(100*sagg[c].c/sagg[c].t) : 100;
+      if(p<swp){ swp=p; sw=c; }
+    });
+    const tagClass = swp<50?'tag-red':(swp<75?'tag-amber':'tag-green');
+    tbody.innerHTML += `<tr><td>${name}</td><td>${attempts.length}</td><td>${best}%</td><td><span class="tag ${tagClass}">${RULES[sw].label} (${swp}%)</span></td></tr>`;
+  });
+}
+</script>
+</body>
+</html>
