@@ -389,7 +389,7 @@ function checkAnswer(){
   if(isCorrect) ruleStats[currentQ.cat].c++;
   const fb = document.getElementById('feedback');
   fb.innerHTML = `<div class="feedback ${isCorrect?'correct':'wrong'}">
-    ${isCorrect?'✓ Richtig!':'✗ Nicht ganz.'} ${!isCorrect?'<br><strong>Richtig:</strong> '+currentQ.answer? '' : ''}
+    ${isCorrect?'✓ Richtig!':'✗ Nicht ganz.'}
     <br>${currentQ.explain}
     ${!isCorrect && currentQ.type==='reorder' ? '<br><strong>Richtige Lösung:</strong> '+currentQ.answer : ''}
   </div>`;
